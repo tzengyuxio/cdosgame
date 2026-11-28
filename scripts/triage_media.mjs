@@ -37,7 +37,7 @@ const REGISTRY = "data/id-registry.json";
 const IMG_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp"]);
 const KINDS = { games: MEDIA_KINDS, companies: COMPANY_MEDIA_KINDS, people: PERSON_MEDIA_KINDS, teams: TEAM_MEDIA_KINDS };
 // kinds that never repeat within one entry keep a bare name (no -NN)
-const SINGLETON = new Set(["box-front", "box-back", "box-spine", "title", "manual-cover", "disc", "floppy", "package", "logo", "portrait"]);
+const SINGLETON = new Set(["box-front", "box-back", "box-spine", "box-left", "box-right", "box-top", "box-bottom", "title", "manual-cover", "disc", "floppy", "package", "logo", "portrait"]);
 
 const argv = process.argv.slice(2);
 const WRITE = argv.includes("--write");

@@ -37,7 +37,11 @@ archive 非必要，但建議保留原始掃描，日後可重壓不同尺寸／
 | `key-visual` | 主視覺 | 主視覺 | 繪師為遊戲繪製的代表性原畫／宣傳主圖（會被印上盒裝／海報／廣告的那張素材本身；MobyGames／abandonware 常單獨列出的 key art）。有別於 `box-front`（實體盒裝掃描）、`poster`（實體特典海報）、`ad`（付費廣告版面）。**infobox 封面首選** |
 | `box-front` | 包裝封面 | 盒裝 | 通常即封面 |
 | `box-back` | 包裝背面 | 盒裝 | |
-| `box-spine` | 包裝側面 | 盒裝 | |
+| `box-spine` | 包裝側面 | 盒裝 | 只有一張側面、或分不出左右時用；3D 檢視兩側都貼它 |
+| `box-left` | 包裝左側 | 盒裝 | **正面朝向自己時左手邊那一面**。圖存成盒子直立時肉眼看到的方向（上端朝上） |
+| `box-right` | 包裝右側 | 盒裝 | 正面朝向自己時右手邊那一面；方向規則同 `box-left` |
+| `box-top` | 包裝頂面 | 盒裝 | 盒子直立時的頂面；圖的上緣＝盒子背面那側，正面朝向自己俯視時看到的方向 |
+| `box-bottom` | 包裝底面 | 盒裝 | 盒子直立時的底面；圖的上緣＝盒子正面那側（翻起來仰看的方向） |
 | `package` | 包裝 | 盒裝 | 整套擺拍、外盒以外配件合照 |
 | `bonus` | 特典 | 附件／特典 | 盒中夾附的特典／贈品通用 kind：作者卡、書籤、月曆、明信片、貼紙、回函卡等。多張用 `bonus-01`、`bonus-02`…；具體類型寫在 `caption` |
 | `poster` | 海報 | 附件／特典 | 特典海報（獨立 kind，方便圖庫單獨呈現） |
@@ -58,7 +62,7 @@ archive 非必要，但建議保留原始掃描，日後可重壓不同尺寸／
 | `photo` | 照片 | 照片 | 人物頁 |
 | `other` | 圖片 | 其他 | 不便歸前面任一類者 |
 
-**分組內排序**：先看 `order`（顯式），再看 kind 在分組 `kinds[]` 中的位置（box-front 前於 box-back 前於 box-spine；title 前於 screenshot），最後按 src 檔名 fallback。
+**分組內排序**：先看 `order`（顯式），再看 kind 在分組 `kinds[]` 中的位置（box-front → box-back → box-spine → box-left → box-right → box-top → box-bottom；title 前於 screenshot），最後按 src 檔名 fallback。
 
 ### 範例
 
@@ -91,7 +95,7 @@ public/media/games/cdg-1564/
 media: z.array(z.object({
   src: z.string(),                 // 檔名，相對於 public/media/games/<id>/，如 "box-front.webp"
   kind: z.enum([
-    "box-front","box-back","box-spine","package","disc","floppy",
+    "box-front","box-back","box-spine","box-left","box-right","box-top","box-bottom","package","disc","floppy",
     "manual-cover","manual","ad","press","title","screenshot","map","credits","other",
   ]),
   caption: z.string().optional(),  // 中文圖說
