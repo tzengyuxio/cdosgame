@@ -26,7 +26,7 @@ const spine = spineMedia ? scan(spineMedia) : null;
 const mine = { front: own('front'), back: own('back'), left: own('left'), right: own('right'), top: own('top'), bottom: own('bottom') };
 // Fallback chains; `via` names the borrowed scan for the provenance note.
 const FALLBACK = {
-  left: [['right', '右側圖'], ['spine', '書背圖']], right: [['left', '左側圖'], ['spine', '書背圖']],
+  left: [['right', '右側圖'], ['spine', 'spine']], right: [['left', '左側圖'], ['spine', 'spine']],
   top: [['bottom', '底面圖']], bottom: [['top', '頂面圖']],
 };
 const faces = { front: mine.front, back: mine.back };
@@ -40,7 +40,9 @@ for (const [f, chain] of Object.entries(FALLBACK)) {
 }
 // Provenance note shown in the viewer. Every face scanned as itself = complete.
 const notes = [
-  ...Object.entries(borrowed).map(([k, fs]) => `${fs.join('、')}沿用${k}`),
+  // box-spine is a single side scan; both sides reuse it (never just one, since
+  // one own side would be borrowed by the other first).
+  ...Object.entries(borrowed).map(([k, fs]) => (k === 'spine' ? '左右兩側共用同一張側面圖' : `${fs.join('、')}沿用${k}`)),
   ...(filled.length ? [`${filled.join('、')}以封面邊緣色補上`] : []),
 ];
 const complete = notes.length === 0;
