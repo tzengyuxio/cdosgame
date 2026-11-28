@@ -142,7 +142,7 @@ const gameObject = z.object({
   // curated, deployed image library (see docs/media.md). Files live in
   // public/media/games/<id>/<src>; `source` is a code resolved via
   // data/media-sources.json.
-  media: mediaArray(MEDIA_KINDS),
+  media: mediaArray(MEDIA_KINDS, { boxFaces: true }),
   // 註釋 (footnotes): plain-text explanatory notes (no url), cited inline as [N]. See docs/refs-convention.md.
   footnotes: z.array(z.union([z.string(), z.object({ key: z.string(), text: z.string() })])).default([]),
   references: z.object({

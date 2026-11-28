@@ -1,34 +1,60 @@
 ---
 // Rotatable 3D view of a boxed release, built from per-face scans (CSS 3D, no
 // library). Renders only when the entry has box-front, box-back and real side
-// scans (box-spine, or both box-left and box-right).
+// scans (box-spine, or both box-left and box-right, as files or box_faces regions).
 // Face mapping and side fallback rules: docs/media.md (box-left/right/top/bottom).
 import { mediaUrl } from '../lib/media.js';
 import { imageSize } from '../lib/imageSize.js';
 
 const { media = [], id } = Astro.props;
-const url = (kind) => {
-  const m = media.find(x => x.kind === kind);
-  return m ? mediaUrl('games', id, m.src) : null;
+// A face scan: a whole file, or a [x, y, w, h] region of one (media[].box_faces,
+// e.g. a back scan that also carries both side strips).
+const scan = (m, rect = [0, 0, 1, 1]) => {
+  const src = mediaUrl('games', id, m.src);
+  const size = imageSize(src);
+  return size && { src, rect, w: size.width * rect[2], h: size.height * rect[3] };
 };
-const pick = (...kinds) => kinds.map(url).find(Boolean) || null;
-const faces = {
-  front: url('box-front'), back: url('box-back'),
-  left: pick('box-left', 'box-right', 'box-spine'),
-  right: pick('box-right', 'box-left', 'box-spine'),
-  top: pick('box-top', 'box-bottom'), bottom: pick('box-bottom', 'box-top'),
+// Scans of each face as itself: declared regions win over a whole file of that kind.
+const own = (face) => {
+  const r = media.find(m => m.box_faces?.[face]);
+  if (r) return scan(r, r.box_faces[face]);
+  const m = media.find(x => x.kind === `box-${face}`);
+  return m ? scan(m) : null;
 };
-const front = faces.front && imageSize(faces.front);
-const has = (kind) => media.some(x => x.kind === kind);
-const show = Boolean(front && faces.back && (has('box-spine') || (has('box-left') && has('box-right'))));
-// Proportions relative to box width = 1. Depth comes from an upright side scan
-// (its width/height × box height); d = 0.2 only guards an unreadable side file.
-let hw = 1, d = 0.2;
-if (show) {
-  hw = front.height / front.width;
-  const side = faces.left && imageSize(faces.left);
-  if (side) d = (side.width / side.height) * hw;
+const spineMedia = media.find(x => x.kind === 'box-spine');
+const spine = spineMedia ? scan(spineMedia) : null;
+const mine = { front: own('front'), back: own('back'), left: own('left'), right: own('right'), top: own('top'), bottom: own('bottom') };
+// Fallback chains; `via` names the borrowed scan for the provenance note.
+const FALLBACK = {
+  left: [['right', '右側圖'], ['spine', '書背圖']], right: [['left', '左側圖'], ['spine', '書背圖']],
+  top: [['bottom', '底面圖']], bottom: [['top', '頂面圖']],
+};
+const faces = { front: mine.front, back: mine.back };
+const FACE_NAME = { left: '左側', right: '右側', top: '頂面', bottom: '底面' };
+const borrowed = {}, filled = [];
+for (const [f, chain] of Object.entries(FALLBACK)) {
+  if (mine[f]) { faces[f] = mine[f]; continue; }
+  const hit = chain.find(([k]) => (k === 'spine' ? spine : mine[k]));
+  if (hit) { faces[f] = hit[0] === 'spine' ? spine : mine[hit[0]]; (borrowed[hit[1]] ||= []).push(FACE_NAME[f]); }
+  else { faces[f] = null; filled.push(FACE_NAME[f]); }
 }
+// Provenance note shown in the viewer. Every face scanned as itself = complete.
+const notes = [
+  ...Object.entries(borrowed).map(([k, fs]) => `${fs.join('、')}沿用${k}`),
+  ...(filled.length ? [`${filled.join('、')}以封面邊緣色補上`] : []),
+];
+const complete = notes.length === 0;
+const show = Boolean(faces.front && faces.back && (spine || (mine.left && mine.right)));
+// Proportions relative to box width = 1; depth from the (upright) side scan.
+const hw = show ? faces.front.h / faces.front.w : 1;
+const d = show ? (faces.left.w / faces.left.h) * hw : 0.2;
+// CSS that shows only `rect` of the image, stretched over the face.
+const pos = (x, w) => (w >= 1 ? 0 : (x / (1 - w)) * 100);
+const faceStyle = (sc) => sc && [
+  `background-image:url(${sc.src})`,
+  `background-size:${100 / sc.rect[2]}% ${100 / sc.rect[3]}%`,
+  `background-position:${pos(sc.rect[0], sc.rect[2])}% ${pos(sc.rect[1], sc.rect[3])}%`,
+].join(';');
 ---
 {show && (
   <>
@@ -38,10 +64,11 @@ if (show) {
       <div class="box3d-stage">
         <div class="box3d-box">
           {Object.entries(faces).map(([f, src]) => (
-            <div class={`box3d-face box3d-${f}`} style={src ? `background-image:url(${src})` : undefined}></div>
+            <div class={`box3d-face box3d-${f}`} style={faceStyle(src) || undefined}></div>
           ))}
         </div>
       </div>
+      <p class:list={['box3d-note', { 'is-complete': complete }]}>{complete ? '六面皆為實拍' : `部分推估：${notes.join('；')}`}</p>
       <p class="box3d-hint">拖曳旋轉・滾輪或雙指縮放・雙擊重置・Esc 關閉</p>
     </div>
   </>
@@ -69,6 +96,9 @@ if (show) {
   .box3d-right  { transform: rotateY(90deg) translateZ(calc(var(--W) / 2)); filter: brightness(.8); }
   .box3d-top    { transform: rotateX(90deg) translateZ(calc(var(--H) / 2)); filter: brightness(1.1); }
   .box3d-bottom { transform: rotateX(-90deg) translateZ(calc(var(--H) / 2)); filter: brightness(.6); }
+  .box3d-note { position: absolute; top: 1rem; left: 1rem; margin: 0; padding: 4px 10px; font-size: 13px;
+    border: 1px solid #666; border-radius: 4px; background: rgba(0,0,0,.4); }
+  .box3d-note.is-complete { border-color: #b8923a; color: #f0d28a; }
   .box3d-hint { position: absolute; bottom: 1rem; width: 100%; margin: 0; text-align: center; font-size: 13px; }
 </style>
 

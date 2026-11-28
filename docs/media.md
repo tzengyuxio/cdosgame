@@ -102,6 +102,7 @@ media: z.array(z.object({
   source: z.string(),              // 來源代碼（必填）：見 data/media-sources.json；渲染時展開為名稱＋連結
   source_url: z.string().url().optional(),  // 單張特定頁 URL（覆寫 registry 的站台 URL）
   credit: z.string().optional(),   // 提供者／攝者
+  box_faces: z.object({ … }).optional(),  // 僅遊戲：一張圖含多個盒面時各面的 [x,y,w,h] 比例，見下方「立體盒裝檢視」
   cover: z.boolean().optional(),   // 標記為封面（infobox/OG 用）；至多一張
   slot: z.enum(["hero"]).optional(),// 粗略槽位：hero=正文頂；其餘留待擴充
   order: z.number().optional(),    // 同類別內排序（小→前），不給則依檔名
@@ -149,7 +150,17 @@ media: z.array(z.object({
 - **og:image**：該款有 cover 時，`/games/[id]` 的 OpenGraph 圖改用該封面（無則維持站台預設圖）——社群預覽與 AEO 更佳。
 - **預設 OG 圖**：可編輯來源為 `assets/og-default.svg`；修改後以 `rsvg-convert -w 1200 -h 630 -o public/og-default.png assets/og-default.svg` 重新產生 1200×630 PNG。
 - **授權呈現**：圖說與 lightbox 顯示「來源：〔展開後的來源名〕」（可點），滿足「標註出處」定調。
-- **立體盒裝檢視**：遊戲同時有 `box-front`、`box-back`，且有側面實拍（`box-spine`，或 `box-left` 與 `box-right` 兩張都有）時，infobox 封面下方出現「360° 檢視盒裝」按鈕，開啟可拖曳旋轉、縮放的 3D 盒子（`src/components/BoxViewer.astro`，純 CSS 3D）。各面取圖：左右兩面依序找「同側 → 對側 → `box-spine`」，頂面和底面互相補位，都沒有就填正面上緣取樣的顏色。盒子厚度由側面圖的寬高比推算。
+- **立體盒裝檢視**：遊戲同時有 `box-front`、`box-back`，且有側面實拍（`box-spine`，或左右兩側都有）時，infobox 封面下方出現「360° 檢視盒裝」按鈕，開啟可拖曳旋轉、縮放的 3D 盒子（`src/components/BoxViewer.astro`，純 CSS 3D）。各面取圖：先找該面自己的掃描（`box_faces` 區塊優先，其次同名 kind 的整張圖）；左右兩面缺圖時依序借「對側 → `box-spine`」，頂面和底面互相補位，都沒有就填正面上緣取樣的顏色。盒子厚度由側面圖的寬高比推算。檢視左上角會標示「六面皆為實拍」，或列出哪些面是借圖、填色推估的。
+- **一張圖含多個面（`box_faces`，僅遊戲）**：攤平掃描（例如背面連著左右側條）不必裁成多張。在該筆 media 加 `box_faces`，以 `[x, y, w, h]`（佔整張圖的比例，0–1）標出各面位置，可用的鍵為 `front`／`back`／`left`／`right`／`top`／`bottom`。圖庫仍顯示整張原圖，3D 檢視則只取各區塊。**左右依「正面朝向自己」定義**：看著背面時，左邊那條是盒子的 `right`。範例（cdg-4752）：
+
+  ```yaml
+  - src: box-back-01.webp
+    kind: box-back
+    box_faces:
+      right: [0, 0, 0.038, 1]
+      back: [0.038, 0, 0.919, 1]
+      left: [0.957, 0, 0.043, 1]
+  ```
 - **類別專屬強化（可選）**：盒裝 front／back／spine 並排成組；說明書多頁做翻頁 viewer；截圖橫向 carousel。非必要，先以分類 grid 為準。
 
 ## 5. 交付流程（你給圖 → 我入庫）
