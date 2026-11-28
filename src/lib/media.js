@@ -8,7 +8,7 @@ import sources from '../../data/media-sources.json';
 // kinds; only the kinds an entity actually has will show.
 export const CATEGORIES = [
   { label: '主視覺', kinds: ['key-visual'] },
-  { label: '盒裝', kinds: ['box-front', 'box-back', 'box-spine', 'box-left', 'box-right', 'box-top', 'box-bottom', 'package'] },
+  { label: '盒裝', kinds: ['box-front', 'box-back', 'box-spine', 'box-left', 'box-right', 'package'] },
   { label: '附件／海報', kinds: ['bonus', 'poster'] },
   { label: '光碟／磁片', kinds: ['disc', 'floppy'] },
   { label: '說明書', kinds: ['manual-cover', 'manual'] },
@@ -28,7 +28,7 @@ export const CATEGORIES = [
 // groups avoid a long, sparse page of single-item sections. Group 4 also catches
 // entity kinds as a safety net so nothing is silently dropped.
 export const GAME_CATEGORIES = [
-  { label: '包裝實體', kinds: ['box-front', 'box-back', 'box-spine', 'box-left', 'box-right', 'box-top', 'box-bottom', 'package', 'bonus', 'disc', 'floppy', 'manual-cover', 'manual'] },
+  { label: '包裝實體', kinds: ['box-front', 'box-back', 'box-spine', 'box-left', 'box-right', 'package', 'bonus', 'disc', 'floppy', 'manual-cover', 'manual'] },
   { label: '遊戲畫面', kinds: ['title', 'screenshot'] },
   { label: '宣傳與報導', kinds: ['key-visual', 'ad', 'poster', 'press', 'map', 'credits'] },
   { label: '其他', kinds: ['other', 'logo', 'product', 'building', 'portrait', 'photo'] },

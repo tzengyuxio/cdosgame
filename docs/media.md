@@ -40,8 +40,8 @@ archive 非必要，但建議保留原始掃描，日後可重壓不同尺寸／
 | `box-spine` | 包裝側面 | 盒裝 | 只有一張側面、或分不出左右時用；3D 檢視兩側都貼它 |
 | `box-left` | 包裝左側 | 盒裝 | **正面朝向自己時左手邊那一面**。圖存成盒子直立時肉眼看到的方向（上端朝上） |
 | `box-right` | 包裝右側 | 盒裝 | 正面朝向自己時右手邊那一面；方向規則同 `box-left` |
-| `box-top` | 包裝頂面 | 盒裝 | 盒子直立時的頂面；圖的上緣＝盒子背面那側，正面朝向自己俯視時看到的方向 |
-| `box-bottom` | 包裝底面 | 盒裝 | 盒子直立時的底面；圖的上緣＝盒子正面那側（翻起來仰看的方向） |
+| `box-top` | 包裝頂面 | （不進圖庫） | 只給立體檢視用。盒子直立時的頂面；圖的上緣＝盒子背面那側，正面朝向自己俯視時看到的方向 |
+| `box-bottom` | 包裝底面 | （不進圖庫） | 只給立體檢視用。盒子直立時的底面；圖的上緣＝盒子正面那側（翻起來仰看的方向） |
 | `package` | 包裝 | 盒裝 | 整套擺拍、外盒以外配件合照 |
 | `bonus` | 特典 | 附件／特典 | 盒中夾附的特典／贈品通用 kind：作者卡、書籤、月曆、明信片、貼紙、回函卡等。多張用 `bonus-01`、`bonus-02`…；具體類型寫在 `caption` |
 | `poster` | 海報 | 附件／特典 | 特典海報（獨立 kind，方便圖庫單獨呈現） |
@@ -62,7 +62,7 @@ archive 非必要，但建議保留原始掃描，日後可重壓不同尺寸／
 | `photo` | 照片 | 照片 | 人物頁 |
 | `other` | 圖片 | 其他 | 不便歸前面任一類者 |
 
-**分組內排序**：先看 `order`（顯式），再看 kind 在分組 `kinds[]` 中的位置（box-front → box-back → box-spine → box-left → box-right → box-top → box-bottom；title 前於 screenshot），最後按 src 檔名 fallback。
+**分組內排序**：先看 `order`（顯式），再看 kind 在分組 `kinds[]` 中的位置（box-front → box-back → box-spine → box-left → box-right；title 前於 screenshot），最後按 src 檔名 fallback。
 
 ### 範例
 
@@ -149,6 +149,7 @@ media: z.array(z.object({
 - **og:image**：該款有 cover 時，`/games/[id]` 的 OpenGraph 圖改用該封面（無則維持站台預設圖）——社群預覽與 AEO 更佳。
 - **預設 OG 圖**：可編輯來源為 `assets/og-default.svg`；修改後以 `rsvg-convert -w 1200 -h 630 -o public/og-default.png assets/og-default.svg` 重新產生 1200×630 PNG。
 - **授權呈現**：圖說與 lightbox 顯示「來源：〔展開後的來源名〕」（可點），滿足「標註出處」定調。
+- **立體盒裝檢視**：遊戲同時有 `box-front`、`box-back`，且有側面實拍（`box-spine`，或 `box-left` 與 `box-right` 兩張都有）時，infobox 封面下方出現「360° 檢視盒裝」按鈕，開啟可拖曳旋轉、縮放的 3D 盒子（`src/components/BoxViewer.astro`，純 CSS 3D）。各面取圖：左右兩面依序找「同側 → 對側 → `box-spine`」，頂面和底面互相補位，都沒有就填正面上緣取樣的顏色。盒子厚度由側面圖的寬高比推算。
 - **類別專屬強化（可選）**：盒裝 front／back／spine 並排成組；說明書多頁做翻頁 viewer；截圖橫向 carousel。非必要，先以分類 grid 為準。
 
 ## 5. 交付流程（你給圖 → 我入庫）

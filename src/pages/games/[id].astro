@@ -9,6 +9,7 @@ import CategoryFooter from '../../components/CategoryFooter.astro';
 import Share from '../../components/Share.astro';
 import Gallery from '../../components/Gallery.astro';
 import Lightbox from '../../components/Lightbox.astro';
+import BoxViewer from '../../components/BoxViewer.astro';
 import { coverOf, decorate, coverFigcaption, groupDecorated, GAME_CATEGORIES } from '../../lib/media.js';
 import { imageSize } from '../../lib/imageSize.js';
 import { genreUrl, seriesUrl, personUrl, topicUrl, withBase } from '../../lib/links.js';
@@ -164,6 +165,7 @@ const gaps = g.published === false ? [
       ) : (
         <div class="cover-placeholder">封面待補</div>
       )}
+      <BoxViewer media={g.media} id={g.id} />
       <Infobox g={g} />
       <Share />
     </aside>
