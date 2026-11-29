@@ -148,6 +148,8 @@ figure.fig figcaption{font-size:12px;color:var(--muted);margin-top:3px}
 .controls{display:flex;gap:10px;margin-bottom:10px}
 .controls #search{flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:4px;font-size:14px}
 .controls select{padding:8px;border:1px solid var(--border);border-radius:4px}
+.facets-toggle{display:none;padding:8px 12px;border:1px solid var(--border);border-radius:4px;background:#fff;color:var(--brown);font-size:14px;cursor:pointer}
+.facets-toggle[aria-expanded="true"]{background:#f6efe2}
 .count-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px}
 .count{color:var(--muted);font-size:13px}
 .active-filters{display:flex;flex-wrap:wrap;gap:6px}
@@ -196,7 +198,12 @@ figure.fig figcaption{font-size:12px;color:var(--muted);margin-top:3px}
 .decades{display:flex;gap:10px}
 .decades a{font-family:var(--mono)}
 
-@media(max-width:680px){.games-layout{flex-direction:column}.facets{flex:none;width:100%}}
+@media(max-width:680px){.games-layout{flex-direction:column}.facets{flex:none;width:100%}
+  /* mobile: lift the search row above the long facet list */
+  .games-main{display:contents}.games-main>*{width:100%}.controls{order:-1}
+  .facets{display:none}.facets.open{display:block}.facets-toggle{display:block}
+  /* mobile: meta line wraps under the title instead of squeezing it */
+  .results a{flex-wrap:wrap;row-gap:2px;justify-content:flex-start}.r-id{margin-left:auto}.r-meta{flex-basis:100%;margin-left:0;white-space:normal}}
 
 /* wiki 互連 / hub */
 a.lk{color:#1d6fa5;border-bottom:1px dotted #9cc3dd}
