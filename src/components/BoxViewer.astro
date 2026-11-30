@@ -81,7 +81,7 @@ const hasCase = Object.values(faces).some(f => f?.parts);
 ---
 {show && (
   <>
-    <button class="box3d-open" type="button">360° 檢視盒裝</button>
+    <button class:list={['box3d-open', { 'is-complete': complete }]} type="button">360° 檢視盒裝{complete && <span class="box3d-badge" title="六面實拍" aria-label="六面實拍"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 4.75 8 8l6-3.25M8 8v6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>}</button>
     <div class="box3d" hidden data-hw={hw} data-d={d}>
       <button class="lb-btn lb-close box3d-close" type="button" aria-label="關閉">×</button>
       <div class="box3d-stage">
@@ -109,6 +109,8 @@ const hasCase = Object.values(faces).some(f => f?.parts);
   .box3d-open { display: block; margin: -6px auto 12px; padding: 4px 12px; font-size: 13px; color: var(--brown);
     background: none; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
   .box3d-open:hover { background: #f6efe2; }
+  .box3d-open.is-complete { border-color: #b8923a; }
+  .box3d-badge { display: inline-flex; margin-left: 5px; vertical-align: -2px; color: #b8923a; }
   .box3d { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden;
     touch-action: none; background: radial-gradient(#3a3a3a, #111); color: #ccc; }
   .box3d[hidden] { display: none; }
