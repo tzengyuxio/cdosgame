@@ -39,7 +39,7 @@ const showDevTools = import.meta.env.DEV;
     const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
     // Panel order is utility-first: 在地化 (the project's defining axis) on top,
     // then 類型, 年代, and the long 廠商 list last.
-    const FACETS = [['loc','在地化'],['genre','類型'],['decade','年代'],['vendor','廠商']];
+    const FACETS = [['loc','在地化'],['genre','類型'],['decade','年代'],['box','圖片'],['vendor','廠商']];
     // Dev-only facets — surfaced only under `astro dev` (import.meta.env.DEV is
     // compile-time false in the prod build, so these never ship). 平台 is still
     // editor-facing only for now; 18禁 / 未發售 let editors curate flagged entries.
@@ -63,7 +63,7 @@ const showDevTools = import.meta.env.DEV;
     // Per-facet emoji for active-filter chips; colour lives in .chip-<key> CSS.
     const FACET_EMOJI = {
       loc: '🌐', genre: '🎮', decade: '📅', vendor: '🏢',
-      platform: '💾', adult: '🔞', release: '📦', img: '📷', draft: '📝',
+      box: '🧊', platform: '💾', adult: '🔞', release: '📦', img: '📷', draft: '📝',
     };
     // Flatten every checked facet value into {key, value} rows (checkbox order).
     const activeSelections = () =>
@@ -211,9 +211,17 @@ const showDevTools = import.meta.env.DEV;
       };
 
       for (const [key, label] of FACETS) {
+        if (key === 'img') continue;   // dev-only 有圖/無圖 renders inside the 圖片 (box) section
         const sec = document.createElement('section');
         sec.className = 'facet';
         sec.innerHTML = `<h3>${label}</h3>`;
+
+        if (key === 'box') {   // 圖片: 3D box viewer options, plus 有圖/無圖 in dev
+          for (const { value, count } of opts.box) addOpt(sec, 'box', value, count);
+          if (FACETS.some(([f]) => f === 'img')) for (const { value, count } of opts.img) addOpt(sec, 'img', value, count);
+          host.append(sec);
+          continue;
+        }
 
         if (key === 'genre') {
           addRankedFacet(sec, key, opts[key]);

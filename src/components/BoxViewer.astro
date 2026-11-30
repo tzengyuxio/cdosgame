@@ -109,8 +109,10 @@ const hasCase = Object.values(faces).some(f => f?.parts);
   .box3d-open { display: block; margin: -6px auto 12px; padding: 4px 12px; font-size: 13px; color: var(--brown);
     background: none; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
   .box3d-open:hover { background: #f6efe2; }
-  .box3d-open.is-complete { border-color: #b8923a; }
-  .box3d-badge { display: inline-flex; margin-left: 5px; vertical-align: -2px; color: #b8923a; }
+  .box3d-open.is-complete { color: #fff; font-weight: 600; background: linear-gradient(#c9a347, #a8822c);
+    border-color: #8f6d22; box-shadow: 0 1px 3px rgba(143,109,34,.35); }
+  .box3d-open.is-complete:hover { background: linear-gradient(#d4ad50, #b38a30); }
+  .box3d-badge { display: inline-flex; margin-left: 5px; vertical-align: -2px; }
   .box3d { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden;
     touch-action: none; background: radial-gradient(#3a3a3a, #111); color: #ccc; }
   .box3d[hidden] { display: none; }

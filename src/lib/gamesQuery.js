@@ -1,4 +1,5 @@
 import { COMPANY_ALIASES } from './company-aliases.js';
+import { boxStatus } from './boxView.js';
 
 export const NONE = '未分類';
 
@@ -80,6 +81,13 @@ function facetValues(g, facet) {
   // up either side; accepts both the index record (img) and raw entry data (media).
   if (facet === 'img') return (g.img ?? g.media?.length ?? 0) > 0 ? ['有圖'] : ['無圖'];
   if (facet === 'draft') return g.published === false ? ['未發佈'] : [];
+  // 3D box viewer: 六面實拍 is a subset of 360° 檢視 (both values on complete
+  // boxes), so picking 360° lists every viewable box. Accepts index records
+  // (box) and raw entry data (media).
+  if (facet === 'box') {
+    const st = g.box ?? (g.media ? boxStatus(g.media) : null);
+    return st === 'complete' ? ['六面實拍', '360° 檢視'] : st === 'partial' ? ['360° 檢視'] : [];
+  }
   if (facet === 'release') {
     const rs = g.release_status;
     if (!rs || rs === 'released') return [];
@@ -120,7 +128,7 @@ export function paginate(games, page, size = 50) {
 }
 
 export function deriveFacets(games) {
-  const acc = { genre: new Map(), vendor: new Map(), loc: new Map(), platform: new Map(), adult: new Map(), release: new Map(), img: new Map(), draft: new Map() };
+  const acc = { genre: new Map(), vendor: new Map(), loc: new Map(), platform: new Map(), adult: new Map(), release: new Map(), img: new Map(), draft: new Map(), box: new Map() };
   const decadeCount = new Map();          // decade → count
   const yearCount = new Map();            // decade → Map(yearStr → count)
   const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
@@ -145,6 +153,7 @@ export function deriveFacets(games) {
     for (const r of facetValues(g, 'release')) bump(acc.release, r);
     for (const i of facetValues(g, 'img')) bump(acc.img, i);
     for (const d2 of facetValues(g, 'draft')) bump(acc.draft, d2);
+    for (const b of facetValues(g, 'box')) bump(acc.box, b);
   }
   const byCount = m => [...m.entries()].sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, count }));
   // 在地化 lists in meaning order (原生→中文化→中文包裝→外文→未分類), not by count.
@@ -171,6 +180,8 @@ export function deriveFacets(games) {
     decade, genre: byCount(acc.genre), loc: byLoc(acc.loc), vendor: byCount(acc.vendor),
     platform: byPlatform(acc.platform), adult: byCount(acc.adult), release: byCount(acc.release),
     img: byCount(acc.img), draft: byCount(acc.draft),
+    // fixed order: the narrower 六面實拍 first
+    box: ['六面實拍', '360° 檢視'].filter(v => acc.box.has(v)).map(value => ({ value, count: acc.box.get(value) })),
   };
 }
 
@@ -193,6 +204,8 @@ export function toIndexRecord(d) {
     // image count: lets the catalogue list flag entries that already have media
     // (and how many), omitted when zero to keep the index lean.
     ...(d.media?.length ? { img: d.media.length } : {}),
+    // 3D box viewer status ('complete' | 'partial'), omitted when no viewer.
+    ...(boxStatus(d.media) ? { box: boxStatus(d.media) } : {}),
   };
 }
 

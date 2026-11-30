@@ -168,6 +168,7 @@ figure.fig figcaption{font-size:12px;color:var(--muted);margin-top:3px}
 .chip-release{--chip-bg:#e9eef2;--chip-fg:#4f6472;--chip-bd:#d2dbe2}
 .chip-img{--chip-bg:#e2f1f0;--chip-fg:#2a7a72;--chip-bd:#c4e4e1}
 .chip-draft{--chip-bg:#f7ede2;--chip-fg:#a5622a;--chip-bd:#ecd8c2}
+.chip-box{--chip-bg:#f6efe0;--chip-fg:#8a6a22;--chip-bd:#e6d6b0}
 .filter-sep{color:var(--border)}
 .filter-reset{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border:1px solid var(--border);border-radius:12px;background:none;color:var(--brown);font:inherit;font-size:12px;line-height:1.6;cursor:pointer}
 .filter-reset:hover{border-color:var(--brown);background:#f7ede2}

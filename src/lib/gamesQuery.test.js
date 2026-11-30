@@ -224,3 +224,13 @@ test('yearRange', () => {
 test('topValue returns most common', () => {
   assert.equal(topValue(H, g => g.developer), '大宇');   // a,b 大宇 vs c KOEI
 });
+
+test('box facet: complete boxes match both values, partial only 360°', () => {
+  const six = { id: 'a', media: ['front','back','left','right','top','bottom'].map(f => ({ kind: `box-${f}` })) };
+  const strips = { id: 'b', media: [{ kind: 'box-front' }, { kind: 'box-back', box_faces: { left: [0,0,.1,1], right: [.9,0,.1,1] } }] };
+  const flat = { id: 'c', media: [{ kind: 'box-front' }, { kind: 'box-back' }] };
+  const ids = v => applyFacets([six, strips, flat], { box: [v] }).map(g => g.id);
+  assert.deepEqual(ids('六面實拍'), ['a']);
+  assert.deepEqual(ids('360° 檢視'), ['a', 'b']);
+  assert.equal(toIndexRecord({ id: 'x', title_zh: 'x', media: six.media }).box, 'complete');
+});
