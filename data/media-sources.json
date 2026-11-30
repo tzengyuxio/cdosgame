@@ -82,5 +82,9 @@
   "nashg": {
     "name": "NashG（Internet Archive）",
     "url": "https://archive.org/details/@nashg"
+  },
+  "ruten": {
+    "name": "露天拍賣",
+    "url": "https://www.ruten.com.tw/"
   }
 }
