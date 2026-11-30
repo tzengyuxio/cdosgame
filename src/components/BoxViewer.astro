@@ -14,9 +14,28 @@ const scan = (m, rect = [0, 0, 1, 1]) => {
   const size = imageSize(src);
   return size && { src, rect, w: size.width * rect[2], h: size.height * rect[3] };
 };
+// A side assembled from strips on two scans with the bare case between them
+// (box_faces `{ rect, at, gap }`); w/h is the face's overall aspect.
+const DEFAULT_GAP = 0.08;
+const composite = (face) => {
+  const parts = media.filter(m => m.box_faces?.[face] && !Array.isArray(m.box_faces[face]));
+  if (!parts.length) return null;
+  const seg = {};
+  let gap = DEFAULT_GAP;
+  for (const m of parts) {
+    const p = m.box_faces[face];
+    const sc = scan(m, p.rect);
+    if (sc) seg[p.at] = { ...sc, r: sc.w / sc.h };
+    if (p.gap != null) gap = p.gap;
+  }
+  const r = (seg.start?.r ?? 0) + gap + (seg.end?.r ?? 0);
+  return { parts: seg, gap, w: r, h: 1 };
+};
 // Scans of each face as itself: declared regions win over a whole file of that kind.
 const own = (face) => {
-  const r = media.find(m => m.box_faces?.[face]);
+  const c = composite(face);
+  if (c) return c;
+  const r = media.find(m => Array.isArray(m.box_faces?.[face]));
   if (r) return scan(r, r.box_faces[face]);
   const m = media.find(x => x.kind === `box-${face}`);
   return m ? scan(m) : null;
@@ -57,6 +76,8 @@ const faceStyle = (sc) => sc && [
   `background-size:${100 / sc.rect[2]}% ${100 / sc.rect[3]}%`,
   `background-position:${pos(sc.rect[0], sc.rect[2])}% ${pos(sc.rect[1], sc.rect[3])}%`,
 ].join(';');
+const pct = (x, total) => `${(x / total) * 100}%`;
+const hasCase = Object.values(faces).some(f => f?.parts);
 ---
 {show && (
   <>
@@ -66,11 +87,19 @@ const faceStyle = (sc) => sc && [
       <div class="box3d-stage">
         <div class="box3d-box">
           {Object.entries(faces).map(([f, src]) => (
-            <div class={`box3d-face box3d-${f}`} style={faceStyle(src) || undefined}></div>
+            src?.parts ? (
+              <div class={`box3d-face box3d-${f} box3d-split`}>
+                {src.parts.start && <div style={`${faceStyle(src.parts.start)};flex-basis:${pct(src.parts.start.r, src.w)}`}></div>}
+                <div class="box3d-case" style={`flex-basis:${pct(src.gap, src.w)}`}></div>
+                {src.parts.end && <div style={`${faceStyle(src.parts.end)};flex-basis:${pct(src.parts.end.r, src.w)}`}></div>}
+              </div>
+            ) : (
+              <div class={`box3d-face box3d-${f}`} style={faceStyle(src) || undefined}></div>
+            )
           ))}
         </div>
       </div>
-      <p class:list={['box3d-note', { 'is-complete': complete }]}>{complete ? '六面皆為實拍' : `部分推估：${notes.join('；')}`}</p>
+      <p class:list={['box3d-note', { 'is-complete': complete }]}>{complete ? (hasCase ? '六面皆為實拍（側面中段為 CD 盒體，以盒色示意）' : '六面皆為實拍') : `部分推估：${notes.join('；')}`}</p>
       <p class="box3d-hint">拖曳旋轉・滾輪或雙指縮放・雙擊重置・Esc 關閉</p>
     </div>
   </>
@@ -89,6 +118,9 @@ const faceStyle = (sc) => sc && [
   .box3d-box:active { cursor: grabbing; }
   .box3d-face { position: absolute; left: 50%; top: 50%; background: var(--edge, #c8c0b0) center / 100% 100% no-repeat;
     backface-visibility: hidden; box-shadow: inset 0 0 12px rgba(0,0,0,.35); }
+  .box3d-split { display: flex; }
+  .box3d-split > div { flex: 0 0 auto; background-repeat: no-repeat; }
+  .box3d-case { background: linear-gradient(90deg, rgba(255,255,255,.18), rgba(40,40,44,.85) 30%, rgba(40,40,44,.85) 70%, rgba(255,255,255,.18)); }
   .box3d-front, .box3d-back { width: var(--W); height: var(--H); margin: calc(var(--H) / -2) 0 0 calc(var(--W) / -2); }
   .box3d-left, .box3d-right { width: var(--D); height: var(--H); margin: calc(var(--H) / -2) 0 0 calc(var(--D) / -2); }
   .box3d-top, .box3d-bottom { width: var(--W); height: var(--D); margin: calc(var(--D) / -2) 0 0 calc(var(--W) / -2); }

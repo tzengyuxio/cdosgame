@@ -161,6 +161,22 @@ media: z.array(z.object({
       back: [0.038, 0, 0.919, 1]
       left: [0.957, 0, 0.043, 1]
   ```
+- **側面由兩張圖的側標拼成（多層 CD 盒）**：側面若是「一張圖的側標＋中間的盒體＋另一張圖的側標」，`left`／`right` 改寫成 `{ rect, at }`：`at: start` 放在該側面的左端、`at: end` 放在右端（同樣以正對該側面時的左右為準），中間留給盒體，3D 檢視以深色塑膠色示意。盒體寬度可用 `gap`（佔盒高的比例）指定，預設 0.08。範例（cdg-4460，左側＝背面圖右邊側標｜盒體｜正面圖左邊側標）：
+
+  ```yaml
+  - src: box-back.webp
+    kind: box-back
+    box_faces:
+      right: { rect: [0, 0, 0.0459, 1], at: end }
+      back: [0.0459, 0, 0.9100, 1]
+      left: { rect: [0.9559, 0, 0.0441, 1], at: start }
+  - src: box-front.webp
+    kind: box-front
+    box_faces:
+      left: { rect: [0, 0, 0.0441, 1], at: end }
+      front: [0.0441, 0, 0.9082, 1]
+      right: { rect: [0.9532, 0, 0.0468, 1], at: start }
+  ```
 - **類別專屬強化（可選）**：盒裝 front／back／spine 並排成組；說明書多頁做翻頁 viewer；截圖橫向 carousel。非必要，先以分類 grid 為準。
 
 ## 5. 交付流程（你給圖 → 我入庫）

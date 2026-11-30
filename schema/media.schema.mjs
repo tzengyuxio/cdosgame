@@ -11,8 +11,14 @@ export const TEAM_MEDIA_KINDS = ["logo", "photo", "ad", "press", "other"];
 // `boxFaces` (game entries only) enables `box_faces`: one scan that shows several
 // box faces (e.g. a back scan with both side strips), each face given as a
 // [x, y, w, h] rectangle in fractions of the image. Used by the 3D box viewer.
+// A side face may instead be assembled from two strips on different scans
+// (e.g. the inlay flaps of a double CD case): `{ rect, at: "start"|"end" }`
+// places the strip at that end of the face, the gap between them is the bare
+// case (`gap`, fraction of the face height, optional).
 const FRACTION = z.number().min(0).max(1);
 const BOX_RECT = z.tuple([FRACTION, FRACTION, FRACTION, FRACTION]);
+const BOX_PART = z.object({ rect: BOX_RECT, at: z.enum(["start", "end"]), gap: FRACTION.optional() }).strict();
+const SIDE = z.union([BOX_RECT, BOX_PART]);
 
 export function mediaArray(kinds, { games = false, boxFaces = false } = {}) {
   return z.array(z.object({
@@ -28,7 +34,7 @@ export function mediaArray(kinds, { games = false, boxFaces = false } = {}) {
     gallery: z.boolean().optional(),
     ...(games ? { games: z.array(z.string()).optional() } : {}),
     ...(boxFaces ? { box_faces: z.object({
-      front: BOX_RECT, back: BOX_RECT, left: BOX_RECT, right: BOX_RECT, top: BOX_RECT, bottom: BOX_RECT,
+      front: BOX_RECT, back: BOX_RECT, left: SIDE, right: SIDE, top: BOX_RECT, bottom: BOX_RECT,
     }).partial().strict().optional() } : {}),
   })).default([]);
 }
