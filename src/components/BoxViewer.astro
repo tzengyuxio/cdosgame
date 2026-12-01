@@ -117,8 +117,8 @@ const BACKGROUNDS = [['dark', '暗色'], ['light', '淺色'], ['studio', '攝影
         </div>
       </div>
       <p class:list={['box3d-note', { 'is-complete': complete }]}>{complete ? (hasCase ? '六面皆為實拍（側面中段為 CD 盒體，以盒色示意）' : '六面皆為實拍') : `部分推估：${notes.join('；')}`}</p>
-      {/* 擺拍／背景／下載 PNG: built but hidden until the design is settled. */}
-      <div class="box3d-tools" hidden>
+      {/* 擺拍／背景／下載 PNG: dev server only until the design is settled. */}
+      <div class="box3d-tools" hidden={!import.meta.env.DEV}>
         <button type="button" class="box3d-pose" aria-pressed="false">擺拍</button>
         <span class="box3d-bgs" role="group" aria-label="背景">
           {BACKGROUNDS.map(([k, label]) => <button type="button" data-bg={k} aria-pressed={k === 'dark' ? 'true' : 'false'}>{label}</button>)}

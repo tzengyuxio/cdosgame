@@ -145,6 +145,10 @@ export default defineConfig({
   // src/lib/company-aliases.js 生成「即時 client redirect + 重導向自橫幅」的頁面，
   // 避免 Astro 內建 redirect 的白頁閃動。
   integrations: [sitemap({ serialize: sitemapLastmod })],
+  // three.js is only reached through BoxViewer's dynamic import, so Vite finds
+  // it after startup and serves a stale pre-bundle (504) until a reload.
+  // Pre-bundling it up front keeps the dev-only PNG export working.
+  vite: { optimizeDeps: { include: ['three'] } },
 });
 
 // Attach <lastmod> to each sitemap URL. Entity pages (games/companies/people/
