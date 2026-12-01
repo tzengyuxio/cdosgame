@@ -8,6 +8,6 @@ export function boxStatus(media = []) {
   const has = f => media.some(m => m.box_faces?.[f] || m.kind === `box-${f}`);
   const own = Object.fromEntries(FACES.map(f => [f, has(f)]));
   const spine = media.some(m => m.kind === 'box-spine');
-  if (!(own.front && own.back && (spine || (own.left && own.right)))) return null;
+  if (!(own.front && own.back && (spine || own.left || own.right))) return null;
   return FACES.every(f => own[f]) ? 'complete' : 'partial';
 }

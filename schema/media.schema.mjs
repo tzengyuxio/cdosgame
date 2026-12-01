@@ -35,6 +35,6 @@ export function mediaArray(kinds, { games = false, boxFaces = false } = {}) {
     ...(games ? { games: z.array(z.string()).optional() } : {}),
     ...(boxFaces ? { box_faces: z.object({
       front: BOX_RECT, back: BOX_RECT, left: SIDE, right: SIDE, top: BOX_RECT, bottom: BOX_RECT,
-    }).partial().strict().optional() } : {}),
+    }).partial().strict().optional(), box_rotate: z.union([z.literal(90), z.literal(-90)]).optional() } : {}),
   })).default([]);
 }

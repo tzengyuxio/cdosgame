@@ -1,7 +1,7 @@
 ---
 // Rotatable 3D view of a boxed release, built from per-face scans (CSS 3D, no
 // library). Renders only when the entry has box-front, box-back and real side
-// scans (box-spine, or both box-left and box-right, as files or box_faces regions).
+// scans (box-spine, box-left or box-right, as files or box_faces regions).
 // Face mapping and side fallback rules: docs/media.md (box-left/right/top/bottom).
 import { mediaUrl } from '../lib/media.js';
 import { imageSize } from '../lib/imageSize.js';
@@ -9,10 +9,15 @@ import { imageSize } from '../lib/imageSize.js';
 const { media = [], id } = Astro.props;
 // A face scan: a whole file, or a [x, y, w, h] region of one (media[].box_faces,
 // e.g. a back scan that also carries both side strips).
+// `box_rotate` (90 = clockwise, -90 = counter-clockwise) turns a sideways scan
+// upright for the viewer only; its rects are in the upright frame.
 const scan = (m, rect = [0, 0, 1, 1]) => {
   const src = mediaUrl('games', id, m.src);
   const size = imageSize(src);
-  return size && { src, rect, w: size.width * rect[2], h: size.height * rect[3] };
+  if (!size) return null;
+  const rot = m.box_rotate ?? 0;
+  const [W, H] = rot ? [size.height, size.width] : [size.width, size.height];
+  return { src, rect, rot, w: W * rect[2], h: H * rect[3] };
 };
 // A side assembled from strips on two scans with the bare case between them
 // (box_faces `{ rect, at, gap }`); w/h is the face's overall aspect.
@@ -65,41 +70,61 @@ const notes = [
   ...(filled.length ? [`${filled.join('、')}以封面邊緣色補上`] : []),
 ];
 const complete = notes.length === 0;
-const show = Boolean(faces.front && faces.back && (spine || (mine.left && mine.right)));
+const show = Boolean(faces.front && faces.back && (spine || mine.left || mine.right));
 // Proportions relative to box width = 1; depth from the (upright) side scan.
 const hw = show ? faces.front.h / faces.front.w : 1;
 const d = show ? (faces.left.w / faces.left.h) * hw : 0.2;
 // CSS that shows only `rect` of the image, stretched over the face.
 const pos = (x, w) => (w >= 1 ? 0 : (x / (1 - w)) * 100);
-const faceStyle = (sc) => sc && [
+const faceStyle = (sc) => sc && (sc.rot ? 'container-type:size;overflow:hidden' : [
   `background-image:url(${sc.src})`,
   `background-size:${100 / sc.rect[2]}% ${100 / sc.rect[3]}%`,
   `background-position:${pos(sc.rect[0], sc.rect[2])}% ${pos(sc.rect[1], sc.rect[3])}%`,
+].join(';'));
+// Rotated scans: an inner box spanning the whole upright image, offset so `rect`
+// fills the face, holding the image turned by `rot`.
+const rotBox = (sc) => [
+  `width:${100 / sc.rect[2]}%`, `height:${100 / sc.rect[3]}%`,
+  `left:${(-sc.rect[0] / sc.rect[2]) * 100}%`, `top:${(-sc.rect[1] / sc.rect[3]) * 100}%`,
 ].join(';');
 const pct = (x, total) => `${(x / total) * 100}%`;
 const hasCase = Object.values(faces).some(f => f?.parts);
+// 擺拍 angle: three-quarter view toward a side scanned as itself.
+const poseRy = mine.left || !mine.right ? 28 : -28;
+const BACKGROUNDS = [['dark', '暗色'], ['light', '淺色'], ['studio', '攝影棚'], ['wood', '木桌'], ['clear', '透明']];
 ---
 {show && (
   <>
     <button class:list={['box3d-open', { 'is-complete': complete }]} type="button">360° 檢視盒裝{complete && <span class="box3d-badge" title="六面實拍" aria-label="六面實拍"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 4.75 8 8l6-3.25M8 8v6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>}</button>
-    <div class="box3d" hidden data-hw={hw} data-d={d}>
+    <div class="box3d" hidden data-hw={hw} data-d={d} data-pose={poseRy} data-id={id} data-bg="dark"
+      data-faces={JSON.stringify(faces)}>
       <button class="lb-btn lb-close box3d-close" type="button" aria-label="關閉">×</button>
       <div class="box3d-stage">
+        <div class="box3d-table"></div>
         <div class="box3d-box">
+          <div class="box3d-floor"></div>
           {Object.entries(faces).map(([f, src]) => (
             src?.parts ? (
               <div class={`box3d-face box3d-${f} box3d-split`}>
-                {src.parts.start && <div style={`${faceStyle(src.parts.start)};flex-basis:${pct(src.parts.start.r, src.w)}`}></div>}
+                {src.parts.start && <div style={`${faceStyle(src.parts.start)};flex-basis:${pct(src.parts.start.r, src.w)}`}>{src.parts.start.rot ? <div class="box3d-rot" style={rotBox(src.parts.start)}><img src={src.parts.start.src} alt="" style={`--rot:${src.parts.start.rot}deg`} /></div> : null}</div>}
                 <div class="box3d-case" style={`flex-basis:${pct(src.gap, src.w)}`}></div>
-                {src.parts.end && <div style={`${faceStyle(src.parts.end)};flex-basis:${pct(src.parts.end.r, src.w)}`}></div>}
+                {src.parts.end && <div style={`${faceStyle(src.parts.end)};flex-basis:${pct(src.parts.end.r, src.w)}`}>{src.parts.end.rot ? <div class="box3d-rot" style={rotBox(src.parts.end)}><img src={src.parts.end.src} alt="" style={`--rot:${src.parts.end.rot}deg`} /></div> : null}</div>}
               </div>
             ) : (
-              <div class={`box3d-face box3d-${f}`} style={faceStyle(src) || undefined}></div>
+              <div class={`box3d-face box3d-${f}`} style={faceStyle(src) || undefined}>{src?.rot ? <div class="box3d-rot" style={rotBox(src)}><img src={src.src} alt="" style={`--rot:${src.rot}deg`} /></div> : null}</div>
             )
           ))}
         </div>
       </div>
       <p class:list={['box3d-note', { 'is-complete': complete }]}>{complete ? (hasCase ? '六面皆為實拍（側面中段為 CD 盒體，以盒色示意）' : '六面皆為實拍') : `部分推估：${notes.join('；')}`}</p>
+      {/* 擺拍／背景／下載 PNG: built but hidden until the design is settled. */}
+      <div class="box3d-tools" hidden>
+        <button type="button" class="box3d-pose" aria-pressed="false">擺拍</button>
+        <span class="box3d-bgs" role="group" aria-label="背景">
+          {BACKGROUNDS.map(([k, label]) => <button type="button" data-bg={k} aria-pressed={k === 'dark' ? 'true' : 'false'}>{label}</button>)}
+        </span>
+        <button type="button" class="box3d-save">下載 PNG</button>
+      </div>
       <p class="box3d-hint">拖曳旋轉・滾輪或雙指縮放・雙擊重置・Esc 關閉</p>
     </div>
   </>
@@ -116,7 +141,46 @@ const hasCase = Object.values(faces).some(f => f?.parts);
   .box3d { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden;
     touch-action: none; background: radial-gradient(#3a3a3a, #111); color: #ccc; }
   .box3d[hidden] { display: none; }
-  .box3d-stage { perspective: 1400px; }
+  .box3d[data-bg='light'] { background: radial-gradient(#fbfaf7, #d9d4ca); color: #444; }
+  .box3d[data-bg='studio'] { background: linear-gradient(#fff, #ecebe8 62%, #cfccc6); color: #444; }
+  .box3d[data-bg='wood'] { background: radial-gradient(ellipse at 50% 40%, #3a2c22, #15100c 75%); }
+  .box3d[data-bg='clear'] { background: repeating-conic-gradient(#d8d8d8 0 25%, #f4f4f4 0 50%) 0 0 / 20px 20px; color: #444; }
+  /* Soft contact shadow on the floor plane under the box; turns with it. Mirrored in boxSnapshot.js. */
+  .box3d-floor { position: absolute; left: 50%; top: 50%; width: calc(var(--W) * 1.4); height: calc(var(--D) * 2.2);
+    margin: calc(var(--D) * -1.1) 0 0 calc(var(--W) * -0.7); pointer-events: none;
+    transform: rotateX(-90deg) translateZ(calc(var(--H) / 2 + 1px));
+    background: radial-gradient(closest-side, rgba(0,0,0,var(--shade)), rgba(0,0,0,calc(var(--shade) * .45)) 55%, transparent); }
+  .box3d { --shade: .6; }
+  /* 木桌: a tabletop under the box that tilts with the view but does not spin with
+     the box (src/lib/woodTexture.js; sizes in TABLE there). */
+  .box3d-table { display: none; position: absolute; left: 50%; top: 50%; width: calc(var(--W) * 5);
+    height: calc(var(--W) * 3.2); margin: calc(var(--W) * -1.6) 0 0 calc(var(--W) * -2.5); pointer-events: none;
+    background: var(--wood) center / 100% 100% no-repeat;
+    transform: scale(var(--zoom, 1)) rotateX(var(--rx, 0deg)) rotateX(-90deg) translateZ(calc(var(--H) / 2 + 2px)) translateY(calc(var(--W) * 0.9)); }
+  .box3d[data-bg='wood'] .box3d-table { display: block; }
+  .box3d[data-bg='light'], .box3d[data-bg='studio'] { --shade: .3; }
+  .box3d[data-bg='clear'] .box3d-floor { display: none; }
+  /* Top centre, between the note and the close button: the bottom edge is taken by
+     the hint and by dev/browser toolbars. Narrow screens drop it below the note. */
+  .box3d-tools { position: absolute; top: 1rem; left: 0; right: 0; pointer-events: none; display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center; padding: 0 16px; }
+  .box3d-tools[hidden] { display: none; }
+  .box3d-tools > * { pointer-events: auto; }
+  @media (max-width: 900px) { .box3d-tools { top: 3.6rem; } }
+  .box3d-bgs { display: inline-flex; }
+  .box3d-tools button { padding: 4px 10px; font-size: 13px; color: inherit; background: rgba(0,0,0,.35);
+    border: 1px solid #777; cursor: pointer; }
+  .box3d-tools > button { border-radius: 4px; }
+  .box3d-bgs button { margin-left: -1px; }
+  .box3d-bgs button:first-child { border-radius: 4px 0 0 4px; }
+  .box3d-bgs button:last-child { border-radius: 0 4px 4px 0; }
+  .box3d-tools button:disabled { opacity: .6; cursor: progress; }
+  .box3d[data-bg='light'] .box3d-tools button, .box3d[data-bg='studio'] .box3d-tools button,
+  .box3d[data-bg='clear'] .box3d-tools button { background: rgba(255,255,255,.7); border-color: #aaa; }
+  .box3d .box3d-tools button[aria-pressed='true'] { background: #b8923a; border-color: #b8923a; color: #fff; }
+  .box3d[data-bg='light'] .box3d-note, .box3d[data-bg='studio'] .box3d-note,
+  .box3d[data-bg='clear'] .box3d-note { background: rgba(255,255,255,.7); border-color: #aaa; }
+  .box3d-stage { position: relative; perspective: 1400px; } /* keep in sync with PERSPECTIVE */
   .box3d-box { width: var(--W); height: var(--H); position: relative; transform-style: preserve-3d;
     cursor: grab; touch-action: none; }
   .box3d-box:active { cursor: grabbing; }
@@ -124,6 +188,10 @@ const hasCase = Object.values(faces).some(f => f?.parts);
     backface-visibility: hidden; box-shadow: inset 0 0 12px rgba(0,0,0,.35); }
   .box3d-split { display: flex; }
   .box3d-split > div { flex: 0 0 auto; background-repeat: no-repeat; }
+  .box3d-split > div { position: relative; }
+  .box3d-rot { position: absolute; container-type: size; backface-visibility: hidden; }
+  .box3d-rot img { position: absolute; left: 50%; top: 50%; width: 100cqh; height: 100cqw; max-width: none;
+    transform: translate(-50%, -50%) rotate(var(--rot)); backface-visibility: hidden; pointer-events: none; user-select: none; }
   .box3d-case { background: linear-gradient(90deg, rgba(255,255,255,.18), rgba(40,40,44,.85) 30%, rgba(40,40,44,.85) 70%, rgba(255,255,255,.18)); }
   .box3d-front, .box3d-back { width: var(--W); height: var(--H); margin: calc(var(--H) / -2) 0 0 calc(var(--W) / -2); }
   .box3d-left, .box3d-right { width: var(--D); height: var(--H); margin: calc(var(--H) / -2) 0 0 calc(var(--D) / -2); }
@@ -141,33 +209,49 @@ const hasCase = Object.values(faces).some(f => f?.parts);
 </style>
 
 <script>
+  import { woodCanvas } from '../lib/woodTexture.js';
   const root = document.querySelector<HTMLElement>('.box3d');
   const opener = document.querySelector<HTMLButtonElement>('.box3d-open');
   if (root && opener) {
     const box = root.querySelector<HTMLElement>('.box3d-box')!;
+    const stage = root.querySelector<HTMLElement>('.box3d-stage')!;
     const hw = Number(root.dataset.hw), d = Number(root.dataset.d);
     const HOME = { rx: -12, ry: -30 };
-    let rx = HOME.rx, ry = HOME.ry, vy = 0.25, zoom = 1, raf = 0;
+    const PERSPECTIVE = 1400;
+    let rx = HOME.rx, ry = HOME.ry, vy = 0.25, zoom = 1, raf = 0, posed = false;
+    const poseBtn = root.querySelector<HTMLButtonElement>('.box3d-pose')!;
+    const setPosed = (on: boolean) => { posed = on; poseBtn.setAttribute('aria-pressed', String(on)); };
     let drag: { x: number; y: number } | null = null;
-    const render = () => { box.style.transform = `scale(${zoom}) rotateX(${rx}deg) rotateY(${ry}deg)`; };
+    const render = () => {
+      box.style.transform = `scale(${zoom}) rotateX(${rx}deg) rotateY(${ry}deg)`;
+      stage.style.setProperty('--rx', `${rx}deg`);
+      stage.style.setProperty('--zoom', String(zoom));
+    };
     const setZoom = (z: number) => { zoom = Math.max(0.5, Math.min(3, z)); render(); };
 
     // Fit the box into ~62% of the viewport.
     const fit = () => {
       const w = Math.min(innerWidth * 0.6, (innerHeight * 0.62) / hw);
-      box.style.setProperty('--W', `${w}px`);
-      box.style.setProperty('--H', `${w * hw}px`);
-      box.style.setProperty('--D', `${w * d}px`);
+      // On the stage so the floor shadow shares the box size.
+      stage.style.setProperty('--W', `${w}px`);
+      stage.style.setProperty('--H', `${w * hw}px`);
+      stage.style.setProperty('--D', `${w * d}px`);
     };
     // Faces without a scan take the front's top-edge colour.
     const sampleEdge = () => {
-      const src = box.querySelector<HTMLElement>('.box3d-front')!.style.backgroundImage.slice(5, -2);
+      const front = box.querySelector<HTMLElement>('.box3d-front')!;
+      // A rotated front's upright top edge is the scan's left (90) or right (-90) column.
+      const turned = front.querySelector<HTMLImageElement>('img');
+      const rot = turned ? parseFloat(turned.style.getPropertyValue('--rot')) : 0;
+      const src = turned ? turned.src : front.style.backgroundImage.slice(5, -2);
       const img = new Image();
       img.onload = () => {
         const c = document.createElement('canvas');
         c.width = c.height = 1;
         const ctx = c.getContext('2d')!;
-        ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight * 0.02, 0, 0, 1, 1);
+        const W = img.naturalWidth, H = img.naturalHeight;
+        if (rot) ctx.drawImage(img, rot > 0 ? 0 : W * 0.98, 0, W * 0.02, H, 0, 0, 1, 1);
+        else ctx.drawImage(img, 0, 0, W, H * 0.02, 0, 0, 1, 1);
         const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
         box.style.setProperty('--edge', `rgb(${r},${g},${b})`);
       };
@@ -175,11 +259,11 @@ const hasCase = Object.values(faces).some(f => f?.parts);
     };
 
     const tick = () => {
-      if (!drag) { ry += vy; vy += (Math.sign(vy || 1) * 0.25 - vy) * 0.03; render(); }
+      if (!drag && !posed) { ry += vy; vy += (Math.sign(vy || 1) * 0.25 - vy) * 0.03; render(); }
       raf = requestAnimationFrame(tick);
     };
     const open = () => {
-      rx = HOME.rx; ry = HOME.ry; vy = 0.25; zoom = 1;
+      rx = HOME.rx; ry = HOME.ry; vy = 0.25; zoom = 1; setPosed(false);
       fit(); root.hidden = false; raf = requestAnimationFrame(tick);
     };
     const close = () => { root.hidden = true; cancelAnimationFrame(raf); };
@@ -211,6 +295,44 @@ const hasCase = Object.values(faces).some(f => f?.parts);
       vy = dx * 0.5; drag = { x: e.clientX, y: e.clientY }; render();
     });
     box.addEventListener('pointerup', () => { drag = null; vy = Math.sign(vy || 1) * Math.min(Math.abs(vy), 4); });
-    box.addEventListener('dblclick', () => { rx = HOME.rx; ry = HOME.ry; vy = 0.25; zoom = 1; });
+    box.addEventListener('dblclick', () => { rx = HOME.rx; ry = HOME.ry; vy = 0.25; zoom = 1; setPosed(false); });
+
+    // 擺拍: hold a three-quarter view (front + a scanned side); click again to resume spinning.
+    poseBtn.addEventListener('click', () => {
+      if (posed) { setPosed(false); vy = 0.25; return; }
+      rx = -10; ry = Number(root.dataset.pose); vy = 0; zoom = 1; setPosed(true); render();
+    });
+    // Backgrounds
+    root.querySelectorAll<HTMLButtonElement>('.box3d-bgs button').forEach((b) => b.addEventListener('click', () => {
+      root.dataset.bg = b.dataset.bg;
+      if (b.dataset.bg === 'wood' && !stage.style.getPropertyValue('--wood')) {
+        stage.style.setProperty('--wood', `url(${woodCanvas().toDataURL()})`);
+      }
+      root.querySelectorAll('.box3d-bgs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+    // PNG download: three.js re-render of the current view (loaded on first use).
+    const saveBtn = root.querySelector<HTMLButtonElement>('.box3d-save')!;
+    saveBtn.addEventListener('click', async () => {
+      saveBtn.disabled = true;
+      const label = saveBtn.textContent;
+      saveBtn.textContent = '產生中…';
+      try {
+        const { snapshot } = await import('../lib/boxSnapshot.js');
+        const blob = await snapshot({
+          faces: JSON.parse(root.dataset.faces!), hw, d, rx, ry, zoom,
+          boxPx: parseFloat(stage.style.getPropertyValue('--W')), persp: PERSPECTIVE,
+          width: root.clientWidth, height: root.clientHeight, bg: root.dataset.bg!,
+          edge: getComputedStyle(box).getPropertyValue('--edge').trim() || '#c8c0b0',
+        });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${root.dataset.id}-box.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = label;
+      }
+    });
   }
 </script>
