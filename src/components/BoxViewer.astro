@@ -37,14 +37,15 @@ const composite = (face) => {
   return { parts: seg, gap, w: r, h: 1 };
 };
 // Scans of each face as itself: declared regions win over a whole file of that kind.
+// A whole-side region beats strips, so a spine slip can cover a case's flaps.
 const own = (face) => {
+  const r = media.find(m => Array.isArray(m.box_faces?.[face]));
+  if (r) return scan(r, r.box_faces[face]);
   const c = composite(face);
   if (c) return c;
   // A solid-colour side (no print, e.g. a black opening edge): no aspect of its own.
   const fill = media.find(m => typeof m.box_faces?.[face] === 'string');
   if (fill) return { fill: fill.box_faces[face] };
-  const r = media.find(m => Array.isArray(m.box_faces?.[face]));
-  if (r) return scan(r, r.box_faces[face]);
   const m = media.find(x => x.kind === `box-${face}`);
   return m ? scan(m) : null;
 };
