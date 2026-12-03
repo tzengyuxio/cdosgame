@@ -23,7 +23,7 @@ const scan = (m, rect = [0, 0, 1, 1]) => {
 // (box_faces `{ rect, at, gap }`); w/h is the face's overall aspect.
 const DEFAULT_GAP = 0.08;
 const composite = (face) => {
-  const parts = media.filter(m => m.box_faces?.[face] && !Array.isArray(m.box_faces[face]));
+  const parts = media.filter(m => typeof m.box_faces?.[face] === 'object' && !Array.isArray(m.box_faces[face]));
   if (!parts.length) return null;
   const seg = {};
   let gap = DEFAULT_GAP;
@@ -40,6 +40,9 @@ const composite = (face) => {
 const own = (face) => {
   const c = composite(face);
   if (c) return c;
+  // A solid-colour side (no print, e.g. a black opening edge): no aspect of its own.
+  const fill = media.find(m => typeof m.box_faces?.[face] === 'string');
+  if (fill) return { fill: fill.box_faces[face] };
   const r = media.find(m => Array.isArray(m.box_faces?.[face]));
   if (r) return scan(r, r.box_faces[face]);
   const m = media.find(x => x.kind === `box-${face}`);
@@ -73,10 +76,11 @@ const complete = notes.length === 0;
 const show = Boolean(faces.front && faces.back && (spine || mine.left || mine.right));
 // Proportions relative to box width = 1; depth from the (upright) side scan.
 const hw = show ? faces.front.h / faces.front.w : 1;
-const d = show ? (faces.left.w / faces.left.h) * hw : 0.2;
+const sideScan = [faces.left, faces.right].find(f => f?.w);
+const d = show ? (sideScan.w / sideScan.h) * hw : 0.2;
 // CSS that shows only `rect` of the image, stretched over the face.
 const pos = (x, w) => (w >= 1 ? 0 : (x / (1 - w)) * 100);
-const faceStyle = (sc) => sc && (sc.rot ? 'container-type:size;overflow:hidden' : [
+const faceStyle = (sc) => sc && (sc.fill ? `background:${sc.fill}` : sc.rot ? 'container-type:size;overflow:hidden' : [
   `background-image:url(${sc.src})`,
   `background-size:${100 / sc.rect[2]}% ${100 / sc.rect[3]}%`,
   `background-position:${pos(sc.rect[0], sc.rect[2])}% ${pos(sc.rect[1], sc.rect[3])}%`,

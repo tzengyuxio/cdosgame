@@ -50,7 +50,9 @@ async function faceTexture(face, w, h, edge) {
   c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h));
   const ctx = c.getContext('2d');
   ctx.fillStyle = edge; ctx.fillRect(0, 0, c.width, c.height);
-  if (face?.parts) {
+  if (face?.fill) {
+    ctx.fillStyle = face.fill; ctx.fillRect(0, 0, c.width, c.height);
+  } else if (face?.parts) {
     const H = c.height, unit = c.width / face.w;
     let x = 0;
     if (face.parts.start) { const sw = face.parts.start.r * unit; await drawScan(ctx, face.parts.start, 0, 0, sw, H); x = sw; }

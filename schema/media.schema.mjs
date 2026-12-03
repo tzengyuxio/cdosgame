@@ -14,11 +14,12 @@ export const TEAM_MEDIA_KINDS = ["logo", "photo", "ad", "press", "other"];
 // A side face may instead be assembled from two strips on different scans
 // (e.g. the inlay flaps of a double CD case): `{ rect, at: "start"|"end" }`
 // places the strip at that end of the face, the gap between them is the bare
-// case (`gap`, fraction of the face height, optional).
+// case (`gap`, fraction of the face height, optional). A side with no print
+// (e.g. the black opening edge of a box) may be a solid colour, "#rrggbb".
 const FRACTION = z.number().min(0).max(1);
 const BOX_RECT = z.tuple([FRACTION, FRACTION, FRACTION, FRACTION]);
 const BOX_PART = z.object({ rect: BOX_RECT, at: z.enum(["start", "end"]), gap: FRACTION.optional() }).strict();
-const SIDE = z.union([BOX_RECT, BOX_PART]);
+const SIDE = z.union([BOX_RECT, BOX_PART, z.string().regex(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i)]);
 
 export function mediaArray(kinds, { games = false, boxFaces = false } = {}) {
   return z.array(z.object({
