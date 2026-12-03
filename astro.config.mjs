@@ -3,6 +3,7 @@ import sitemap from '@astrojs/sitemap';
 import { readFileSync, readdirSync } from 'node:fs';
 import { lastModified, latestModified } from './src/lib/gitdates.js';
 import { magazineHref } from './src/lib/magazine-links.js';
+import { COMPANY_ALIASES } from './src/lib/company-aliases.js';
 
 // Served at the root of a custom domain (cdosgame.simagame.me, see public/CNAME).
 // BASE is the path prefix for internal links — empty string at a domain root.
@@ -144,7 +145,7 @@ export default defineConfig({
   // 公司改名／別名的舊網址導向不在這裡設定：改由 companies/[name].astro 依精選表
   // src/lib/company-aliases.js 生成「即時 client redirect + 重導向自橫幅」的頁面，
   // 避免 Astro 內建 redirect 的白頁閃動。
-  integrations: [sitemap({ serialize: sitemapLastmod })],
+  integrations: [sitemap({ serialize: sitemapLastmod, filter: notAliasPage })],
   // three.js is only reached through BoxViewer's dynamic import, so Vite finds
   // it after startup and serves a stale pre-bundle (504) until a reload.
   // Pre-bundling it up front keeps the dev-only PNG export working.
@@ -168,4 +169,16 @@ function sitemapLastmod(item) {
   }
   lastmod ??= latestModified();
   return lastmod ? { ...item, lastmod } : item;
+}
+
+// Company alias URLs are noindex client redirects (src/pages/companies/[name].astro);
+// listing them in the sitemap makes Search Console report "excluded by noindex".
+// An alias that is also a company md id renders a real page, so keep that one.
+const COMPANY_IDS = new Set(readdirSync(new URL('./content/companies/', import.meta.url))
+  .filter(f => f.endsWith('.md')).map(f => f.slice(0, -3)));
+const ALIAS_PATHS = new Set(Object.keys(COMPANY_ALIASES)
+  .filter(n => !COMPANY_IDS.has(n))
+  .map(n => `${BASE}/companies/${n}/`));
+function notAliasPage(url) {
+  return !ALIAS_PATHS.has(decodeURIComponent(new URL(url).pathname));
 }
